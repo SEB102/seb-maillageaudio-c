@@ -1,12 +1,6 @@
 (function () {
   const L = window.MaillageLogique;
   const N = 250, BANDS = L.freqs().length, HIST = 1;   // 80 bandes : 50, 100 … 4000 Hz ; pas d'historique (seul l'instant compte)
-  const demo = /[?&]demo/.test(location.search); let tone200 = /demo=200/.test(location.search);
-  const NOTES = [200, 300, 400], SPECTRES = {};
-  NOTES.forEach(f => SPECTRES[f] = L.toneSpectrum(f, 48000, 8192, 1));
-  const simBtn = document.getElementById('sim');
-  function majSim() { simBtn.textContent = tone200 ? 'Arrêter la simulation' : 'Simuler 200 / 300 / 400 Hz'; btn.style.display = (tone200 || demo || analyser) ? 'none' : 'block'; }
-  simBtn.addEventListener('click', () => { tone200 = !tone200; majSim(); });
   // Fréquences min / max d'analyse (filtre absolu) : réglées par deux curseurs, jamais croisées
   let fMin = 50, fMax = 4000;
   const fminEl = document.getElementById('fmin'), fmaxEl = document.getElementById('fmax'), fminV = document.getElementById('fminv'), fmaxV = document.getElementById('fmaxv');
@@ -119,8 +113,6 @@
   sel.addEventListener('change', () => startMic(sel.value));
   if (navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', () => { if (stream) listDevices(sel.value); });
   btn.addEventListener('click', () => startMic());
-  majSim();
-  if (demo) { btn.style.display = 'none'; msg.style.display = 'none'; }
 
   // Plein écran : le canvas seul (image uniquement) ; sortie par Échap, natif, sans bouton
   document.getElementById('fs').addEventListener('click', () => {
@@ -146,9 +138,7 @@
     if (canvas.width !== Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2))) resize();
     const t = (performance.now() - t0) / 1000;
     let bands = null, exHi = null;
-    if (tone200) bands = L.bands(SPECTRES[L.noteAt(t, NOTES, 1.2)], 48000, 8192);   // simulation : 200, 300, 400 Hz et leurs harmoniques
-    else if (demo) bands = L.demo(t, BANDS);
-    else if (analyser) { analyser.getByteFrequencyData(fftBuf); bands = L.bands(fftBuf, sr, analyser.fftSize); analyserF.getByteFrequencyData(fftBufF); const bf = L.bands(fftBufF, sr, analyserF.fftSize, -30); exHi = L.highExcess(bands, bf, L.HIGH_HZ); bands = L.mergeHigh(bands, bf, L.HIGH_HZ, 1); }   // pics arrondis au 50 Hz le plus proche
+    if (analyser) { analyser.getByteFrequencyData(fftBuf); bands = L.bands(fftBuf, sr, analyser.fftSize); analyserF.getByteFrequencyData(fftBufF); const bf = L.bands(fftBufF, sr, analyserF.fftSize, -30); exHi = L.highExcess(bands, bf, L.HIGH_HZ); bands = L.mergeHigh(bands, bf, L.HIGH_HZ, 1); }   // pics arrondis au 50 Hz le plus proche
     else bands = new Float32Array(BANDS);
     L.bandFilter(bands, fMin, fMax); if (exHi) L.bandFilter(exHi, fMin, fMax);
     L.agc(agc, bands); if (exHi) L.addHigh(agcHi, bands, exHi); L.smoothSplit(sm, Float32Array.from(bands), 0.7, 0.2, 1.0, 0.5, L.HIGH_HZ); bands = Float32Array.from(sm); L.liftSplit(bands, 0.5, 0.3);

@@ -14,7 +14,7 @@ canvas:fullscreen{object-fit:fill}
 #msg{position:fixed;left:0;right:0;bottom:24px;text-align:center;color:#f88;font-size:14px}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="bar"><select id="dev" title="Entrée audio"></select><label id="rng" title="Fréquences analysées (filtre absolu)">Min <input id="fmin" type="range" min="50" max="3950" step="50" value="50"> <b id="fminv">50 Hz</b> Max <input id="fmax" type="range" min="100" max="4000" step="50" value="4000"> <b id="fmaxv">4000 Hz</b></label><button id="sim">Simuler 200 / 300 / 400 Hz</button><button id="fs">Plein écran</button></div>
+<div id="bar"><select id="dev" title="Entrée audio"></select><label id="rng" title="Fréquences analysées (filtre absolu)">Min <input id="fmin" type="range" min="50" max="3950" step="50" value="50"> <b id="fminv">50 Hz</b> Max <input id="fmax" type="range" min="100" max="4000" step="50" value="4000"> <b id="fmaxv">4000 Hz</b></label><button id="fs">Plein écran</button></div>
 <button id="start">Activer le microphone</button><div id="msg"></div>
 <script>var v=Date.now();document.write('<script src="logique.js?'+v+'"><\/script><script src="app.js?'+v+'"><\/script>')</script>
 </body></html>
