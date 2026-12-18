@@ -176,7 +176,7 @@
     else bands = new Float32Array(BANDS);
     L.bandFilter(bands, fMin, fMax); if (exHi) L.bandFilter(exHi, fMin, fMax);
     L.agc(agc, bands); if (exHi) L.addHigh(agcHi, bands, exHi); L.smoothSplit(sm, Float32Array.from(bands), 0.7, 0.2, 1.0, 0.5, L.HIGH_HZ); bands = Float32Array.from(sm); L.liftSplit(bands, 0.5, 0.3);
-    bands = L.dynScale(dyn, bands);   // échelles de fréquence et d'amplitude recalées sur le min/max de l'image
+    bands = L.dynScale(dyn, bands, { lo: fMin / 50, hi: fMax / 50 });   // échelles de fréquence et d'amplitude recalées sur le min/max de l'image
     gl.uniform1f(U('u_lo'), dyn.lo); gl.uniform1f(U('u_hi'), dyn.hi);
     L.hueSpan(hue, bands); gl.uniform1f(U('u_ha'), hue.a); gl.uniform1f(U('u_hb'), hue.b);
     const head = L.pushRow(ring, bands);

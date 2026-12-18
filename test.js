@@ -69,4 +69,13 @@ const I = L.mul(L.ident(), L.rotX(0.3)); ok(I.every((v, i) => Math.abs(v - L.rot
   ok(Math.abs(h(A, A.a) - h(B2, B2.a)) < 1e-9 && h(A, A.a) === 1 && Math.abs(h(B2, B2.b)) < 1e-9, 'la plus basse a la même teinte quelle que soit sa fréquence');
   const s0 = { a: A.a, b: A.b }; L.hueSpan(A, new Float32Array(80)); ok(A.a === s0.a && A.b === s0.b, 'silence : couleurs inchangées');
 }
+// plage de fréquences imposée par le filtre Min/Max
+{
+  const mk = (o) => { const b = new Float32Array(80); Object.entries(o).forEach(([i, v]) => b[i] = v); return b; };
+  let st = L.newDyn(); for (let k = 0; k < 30; k++) L.dynScale(st, mk({ 5: 0.6, 8: 0.9 }), { lo: 4, hi: 12 });
+  ok(Math.abs(st.lo - 3.5) < 0.01 && Math.abs(st.hi - 12.5) < 0.01, 'plage = sélection 200–600 Hz (+½ rang) : ' + st.lo.toFixed(2) + ' – ' + st.hi.toFixed(2));
+  for (let k = 0; k < 30; k++) L.dynScale(st, new Float32Array(80), { lo: 10, hi: 20 });
+  ok(Math.abs(st.lo - 9.5) < 0.01 && Math.abs(st.hi - 20.5) < 0.01, 'même en silence la plage suit la sélection');
+  st = L.newDyn(); for (let k = 0; k < 30; k++) L.dynScale(st, mk({ 0: 0.5 }), { lo: 1, hi: 80 }); ok(st.lo === 1 && st.hi === 80, 'plage complète 50–4000 Hz : bornes 1 – 80');
+}
 console.log(n + ' vérifications OK');
