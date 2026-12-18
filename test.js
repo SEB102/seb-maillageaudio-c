@@ -69,13 +69,19 @@ const I = L.mul(L.ident(), L.rotX(0.3)); ok(I.every((v, i) => Math.abs(v - L.rot
   ok(Math.abs(h(A, A.a) - h(B2, B2.a)) < 1e-9 && h(A, A.a) === 1 && Math.abs(h(B2, B2.b)) < 1e-9, 'la plus basse a la même teinte quelle que soit sa fréquence');
   const s0 = { a: A.a, b: A.b }; L.hueSpan(A, new Float32Array(80)); ok(A.a === s0.a && A.b === s0.b, 'silence : couleurs inchangées');
 }
-// plage de fréquences imposée par le filtre Min/Max
+// plage adaptative MAIS bornée par le filtre Min/Max
 {
   const mk = (o) => { const b = new Float32Array(80); Object.entries(o).forEach(([i, v]) => b[i] = v); return b; };
-  let st = L.newDyn(); for (let k = 0; k < 30; k++) L.dynScale(st, mk({ 5: 0.6, 8: 0.9 }), { lo: 4, hi: 12 });
-  ok(Math.abs(st.lo - 3.5) < 0.01 && Math.abs(st.hi - 12.5) < 0.01, 'plage = sélection 200–600 Hz (+½ rang) : ' + st.lo.toFixed(2) + ' – ' + st.hi.toFixed(2));
-  for (let k = 0; k < 30; k++) L.dynScale(st, new Float32Array(80), { lo: 10, hi: 20 });
-  ok(Math.abs(st.lo - 9.5) < 0.01 && Math.abs(st.hi - 20.5) < 0.01, 'même en silence la plage suit la sélection');
-  st = L.newDyn(); for (let k = 0; k < 30; k++) L.dynScale(st, mk({ 0: 0.5 }), { lo: 1, hi: 80 }); ok(st.lo === 1 && st.hi === 80, 'plage complète 50–4000 Hz : bornes 1 – 80');
+  const bd = { lo: 4, hi: 40 };   // 200–2000 Hz
+  let st = L.newDyn(); for (let k = 0; k < 300; k++) L.dynScale(st, mk({ 5: 0.6, 19: 0.9 }), bd);
+  ok(Math.abs(st.lo - 5) < 0.2 && Math.abs(st.hi - 21) < 0.5, 'elle s\'adapte aux bandes actives (rangs 6 et 20) : ' + st.lo.toFixed(2) + ' – ' + st.hi.toFixed(2));
+  st = L.newDyn(); for (let k = 0; k < 300; k++) L.dynScale(st, mk({ 6: 0.6, 8: 0.9 }), { lo: 4, hi: 12 });
+  ok(st.lo >= 3.5 - 1e-9 && st.hi <= 12.5 + 1e-9, 'mais jamais hors de la sélection 200–600 Hz : ' + st.lo.toFixed(2) + ' – ' + st.hi.toFixed(2));
+  st = L.newDyn(); for (let k = 0; k < 300; k++) L.dynScale(st, mk({ 5: 0.6, 19: 0.9 }), bd);
+  const hi0 = st.hi; L.dynScale(st, mk({ 5: 0.6, 35: 0.9 }), bd); ok(st.hi > hi0 + 5, 'élargissement immédiat à l\'apparition d\'une bande plus aiguë');
+  st = L.newDyn(); for (let k = 0; k < 5; k++) L.dynScale(st, new Float32Array(80), { lo: 10, hi: 20 });
+  ok(st.lo >= 9.5 && st.hi <= 20.5, 'en silence l\'échelle reste dans la sélection : ' + st.lo.toFixed(1) + ' – ' + st.hi.toFixed(1));
+  st = L.newDyn(); for (let k = 0; k < 200; k++) L.dynScale(st, mk({ 0: 0.5 }), { lo: 1, hi: 80 }); ok(st.lo >= 1 && st.hi <= 80, 'plage complète : bornes 1 – 80');
+  st = L.newDyn(); for (let k = 0; k < 100; k++) L.dynScale(st, mk({ 19: 0.7 }), { lo: 19, hi: 21 }); ok(st.lo >= 18.5 && st.hi <= 21.5, 'sélection étroite (950–1050 Hz) respectée : ' + st.lo.toFixed(2) + ' – ' + st.hi.toFixed(2));
 }
 console.log(n + ' vérifications OK');

@@ -78,14 +78,14 @@
   // Amplitude : les bandes actives sont recalées entre leur min et leur max du moment (le plus fort = 1, le plus faible = DYN_FLOOR).
   L.DYN_ACTIVE = 0.03; L.DYN_FLOOR = 0.1; L.DYN_MIN_RATIO = 3; L.DYN_MIN_SPAN = 0.15;
   L.newDyn = function () { return { lo: 1, hi: 80, mn: 0, mx: 1 }; };
-  // fixed = { lo, hi } (rangs, 1 = 50 Hz) : plage de fréquences imposée (filtre Min/Max) ; sinon plage déduite des bandes actives
-  L.dynScale = function (st, b, fixed) {
+  // bounds = { lo, hi } (rangs, 1 = 50 Hz) : limites imposées par le filtre Min/Max ; la plage affichée s'adapte à chaque image
+  // aux bandes actives MAIS reste toujours à l'intérieur de ces limites (+ ½ rang pour que les bandes des bornes soient entières).
+  L.dynScale = function (st, b, bounds) {
     const n = b.length, out = new Float32Array(n);
+    const bLo = bounds ? Math.max(1, bounds.lo - 0.5) : 1, bHi = bounds ? Math.min(n, bounds.hi + 0.5) : n;
     let iLo = -1, iHi = -1, mn = Infinity, mx = 0;
     for (let i = 0; i < n; i++) if (b[i] > L.DYN_ACTIVE) { if (iLo < 0) iLo = i; iHi = i; if (b[i] < mn) mn = b[i]; if (b[i] > mx) mx = b[i]; }
-    if (fixed) {                                                // la plage affichée est exactement la plage sélectionnée (+ ½ rang de chaque côté pour que les bandes des bornes soient entières)
-      st.lo += (Math.max(1, fixed.lo - 0.5) - st.lo) * 0.5; st.hi += (Math.min(n, fixed.hi + 0.5) - st.hi) * 0.5;
-    }
+    st.lo = Math.min(Math.max(st.lo, bLo), bHi); st.hi = Math.min(Math.max(st.hi, bLo), bHi);   // une sélection qui change ramène aussitôt l'échelle dans ses limites
     if (iLo < 0) return out;                                   // silence : plus rien d'actif, les échelles restent où elles sont
     // fréquence
     let tLo = Math.max(1, iLo + 1 - 1), tHi = Math.min(n, iHi + 1 + 1);
@@ -93,10 +93,9 @@
       const c = Math.sqrt(tLo * tHi), h = Math.sqrt(L.DYN_MIN_RATIO); tLo = c / h; tHi = c * h;
       if (tLo < 1) { tLo = 1; tHi = Math.min(n, L.DYN_MIN_RATIO); } if (tHi > n) { tHi = n; tLo = Math.max(1, n / L.DYN_MIN_RATIO); }
     }
-    if (!fixed) {
-      st.lo += (tLo - st.lo) * (tLo < st.lo ? 0.5 : 0.06);
-      st.hi += (tHi - st.hi) * (tHi > st.hi ? 0.5 : 0.06);
-    }
+    tLo = Math.min(Math.max(tLo, bLo), bHi); tHi = Math.min(Math.max(tHi, bLo), bHi);   // jamais en dehors du Min/Max choisi
+    st.lo += (tLo - st.lo) * (tLo < st.lo ? 0.5 : 0.06);
+    st.hi += (tHi - st.hi) * (tHi > st.hi ? 0.5 : 0.06);
     // amplitude
     st.mx += (mx - st.mx) * (mx > st.mx ? 0.6 : 0.1);
     st.mn += (mn - st.mn) * (mn < st.mn ? 0.6 : 0.1);
