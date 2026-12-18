@@ -155,10 +155,16 @@
   document.addEventListener('fullscreenchange', resize);
   document.addEventListener('webkitfullscreenchange', resize);
 
-  let yawOff = 0, drag = null;
-  canvas.addEventListener('pointerdown', e => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  // Orientation manuelle dans les 2 dimensions : deux curseurs (rotation, inclinaison) ; le glisser sur l'image agit sur les mêmes curseurs
+  const yawEl = document.getElementById('yaw'), pitEl = document.getElementById('pit'), yawV = document.getElementById('yawv'), pitV = document.getElementById('pitv');
+  let yawDeg = +yawEl.value, pitDeg = +pitEl.value, drag = null;
+  function majCam() { yawEl.value = yawDeg; pitEl.value = pitDeg; yawV.textContent = Math.round(yawDeg) + '°'; pitV.textContent = Math.round(pitDeg) + '°'; }
+  yawEl.addEventListener('input', () => { yawDeg = +yawEl.value; majCam(); }); pitEl.addEventListener('input', () => { pitDeg = +pitEl.value; majCam(); });
+  canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointerup', () => drag = null);
-  canvas.addEventListener('pointermove', e => { if (drag !== null) { yawOff += (e.clientX - drag) * 0.006; drag = e.clientX; } });
+  canvas.addEventListener('pointermove', e => { if (drag) {
+    yawDeg += (e.clientX - drag[0]) * 0.35; yawDeg = ((yawDeg + 180) % 360 + 360) % 360 - 180; pitDeg = Math.max(0, Math.min(90, pitDeg - (e.clientY - drag[1]) * 0.25));
+    drag = [e.clientX, e.clientY]; majCam(); } });
 
   function resize() {
     const d = Math.min(window.devicePixelRatio || 1, 2);
@@ -193,11 +199,11 @@
     gl.uniform3f(U('u_am'), deform.am[0], deform.am[1], deform.am[2]); gl.uniform3f(U('u_tw'), deform.tw[0], deform.tw[1], deform.tw[2]);
     gl.uniform1f(U('u_t'), t);
     gl.uniform1f(U('u_rot'), rot); gl.uniform1f(U('u_twist'), 1.5 + 5 * lvlS);
-    const yaw = yawOff + Math.sin(t * 0.12) * 0.35;
+    const yaw = yawDeg * Math.PI / 180 + Math.sin(t * 0.12) * 0.35, pit = pitDeg * Math.PI / 180;   // le léger balancement d'origine est conservé
     const asp = canvas.width / canvas.height, sx = Math.max(1, asp * 0.95);
     const S = L.ident(); S[0] = sx;
     const proj = L.perspective(0.9, canvas.width / canvas.height, 0.1, 20);
-    const view = L.mul(L.translate(0, 0, -2.9), L.mul(L.rotX(-0.75), L.mul(L.rotY(yaw), S)));
+    const view = L.mul(L.translate(0, 0, -2.9), L.mul(L.rotX(-pit), L.mul(L.rotY(yaw), S)));
     gl.uniformMatrix4fv(U('u_mvp'), false, L.mul(proj, view));
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawElements(gl.LINES, g.idx.length, gl.UNSIGNED_SHORT, 0);
