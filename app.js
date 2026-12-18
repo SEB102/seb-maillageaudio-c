@@ -115,6 +115,31 @@
   btn.addEventListener('click', () => startMic());
 
   // Plein écran : le canvas seul (image uniquement) ; sortie par Échap, natif, sans bouton
+  // Enregistrement vidéo + son : le canvas (30 i/s) et le micro sont enregistrés ensemble, le fichier part dans les Téléchargements à l'arrêt
+  const recBtn = document.getElementById('rec');
+  let recorder = null, recChunks = [], recTracks = [];
+  recBtn.addEventListener('click', () => {
+    if (recorder) { recorder.stop(); return; }
+    if (!window.MediaRecorder || !canvas.captureStream) { msg.style.display = 'block'; msg.textContent = 'Enregistrement non pris en charge par ce navigateur'; return; }
+    const tracks = canvas.captureStream(30).getVideoTracks();
+    recTracks = stream ? stream.getAudioTracks().map(t => t.clone()) : [];   // copie : changer de micro n'interrompt pas l'enregistrement
+    const types = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const type = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+    recChunks = [];
+    recorder = new MediaRecorder(new MediaStream(tracks.concat(recTracks)), type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {});
+    recorder.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+    recorder.onstop = () => {
+      const mime = recorder.mimeType || type || 'video/webm', ext = /mp4/.test(mime) ? 'mp4' : 'webm';
+      const blob = new Blob(recChunks, { type: mime }), d = new Date(), p = v => String(v).padStart(2, '0');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'maillage-audio-c-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ext;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      recTracks.forEach(t => t.stop()); recTracks = []; recorder = null; recChunks = [];
+      recBtn.textContent = 'Enregistrer';
+    };
+    recorder.start(1000);
+    recBtn.textContent = "Arrêter l'enregistrement";
+  });
   document.getElementById('fs').addEventListener('click', () => {
     (canvas.requestFullscreen || canvas.webkitRequestFullscreen).call(canvas);
   });
