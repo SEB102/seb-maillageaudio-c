@@ -132,7 +132,7 @@
     recorder.onstop = () => {
       const mime = recorder.mimeType || type || 'video/webm', ext = /mp4/.test(mime) ? 'mp4' : 'webm';
       const blob = new Blob(recChunks, { type: mime }), d = new Date(), p = v => String(v).padStart(2, '0');
-      const name = 'seb-maillageaudio-c-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ext;
+      const name = 'seb-visuelkaleidoson-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ext;
       const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
       recTracks.forEach(t => t.stop()); recTracks = []; recorder = null; recChunks = [];
