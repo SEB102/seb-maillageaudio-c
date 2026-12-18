@@ -117,8 +117,9 @@
   // Plein écran : le canvas seul (image uniquement) ; sortie par Échap, natif, sans bouton
   // Enregistrement vidéo + son : le canvas (30 i/s) et le micro sont enregistrés ensemble, le fichier part dans les Téléchargements à l'arrêt
   const recBtn = document.getElementById('rec');
-  let recorder = null, recChunks = [], recTracks = [];
+  let recorder = null, recChunks = [], recTracks = [], pending = null;
   recBtn.addEventListener('click', () => {
+    if (pending) { pending(); return; }
     if (recorder) { recorder.stop(); return; }
     if (!window.MediaRecorder || !canvas.captureStream) { msg.style.display = 'block'; msg.textContent = 'Enregistrement non pris en charge par ce navigateur'; return; }
     const tracks = canvas.captureStream(30).getVideoTracks();
@@ -131,16 +132,24 @@
     recorder.onstop = () => {
       const mime = recorder.mimeType || type || 'video/webm', ext = /mp4/.test(mime) ? 'mp4' : 'webm';
       const blob = new Blob(recChunks, { type: mime }), d = new Date(), p = v => String(v).padStart(2, '0');
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = 'seb-maillageaudio-c-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ext;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      const name = 'seb-maillageaudio-c-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ext;
+      const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
       recTracks.forEach(t => t.stop()); recTracks = []; recorder = null; recChunks = [];
-      recBtn.textContent = 'Enregistrer';
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const file = window.File ? new File([blob], name, { type: mime }) : null;
+      if (ios && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        // iPhone : le téléchargement automatique est bloqué hors d'un geste ; un bouton ouvre la feuille de partage (« Enregistrer la vidéo »)
+        recBtn.textContent = 'Enregistrer la vidéo';
+        pending = () => navigator.share({ files: [file] }).catch(() => {}).then(() => { pending = null; recBtn.textContent = 'Enregistrer'; });
+      } else { save(); recBtn.textContent = 'Enregistrer'; }
     };
     recorder.start(1000);
     recBtn.textContent = "Arrêter l'enregistrement";
   });
-  document.getElementById('fs').addEventListener('click', () => {
+  const fsBtn = document.getElementById('fs');
+  if (!(canvas.requestFullscreen || canvas.webkitRequestFullscreen)) fsBtn.style.display = 'none';   // iPhone : pas de plein écran sur un canvas
+  fsBtn.addEventListener('click', () => {
     (canvas.requestFullscreen || canvas.webkitRequestFullscreen).call(canvas);
   });
   document.addEventListener('fullscreenchange', resize);
