@@ -181,14 +181,17 @@
   // 2 LFO sinusoïdaux : un sur la rotation, un sur l'inclinaison (vitesse en Hz, amplitude en degrés) ; ils s'ajoutent aux curseurs de rotation / inclinaison
   // (tout est à 0 par défaut : la vue est fixe tant qu'on ne règle pas les LFO)
   const fmt = (v, d) => (+v).toFixed(d).replace('.', ',');
-  const lfo = { y: { f: 0, a: 0, ph: 0 }, p: { f: 0, a: 0, ph: 0 } };
+  const lfo = { y: { f: 0, a: 0, ph: 0, m: 'sin' }, p: { f: 0, a: 0, ph: 0, m: 'sin' } };
   const lyf = document.getElementById('lyf'), lya = document.getElementById('lya'), lpf = document.getElementById('lpf'), lpa = document.getElementById('lpa');
   function majLfo() {
     lfo.y.f = +lyf.value; lfo.y.a = +lya.value; lfo.p.f = +lpf.value; lfo.p.a = +lpa.value;
+    lfo.y.m = lym.value; lfo.p.m = lpm.value;
+    lya.disabled = lym.value !== 'sin'; lpa.disabled = lpm.value !== 'sin';   // en mode « Tour », l'amplitude est toujours un tour complet (360°)
     document.getElementById('lyfv').textContent = fmt(lfo.y.f, 2) + ' Hz'; document.getElementById('lyav').textContent = lfo.y.a + '°';
     document.getElementById('lpfv').textContent = fmt(lfo.p.f, 2) + ' Hz'; document.getElementById('lpav').textContent = lfo.p.a + '°';
   }
-  [lyf, lya, lpf, lpa].forEach(e => e.addEventListener('input', majLfo)); majLfo();
+  const lym = document.getElementById('lym'), lpm = document.getElementById('lpm');
+  [lyf, lya, lpf, lpa, lym, lpm].forEach(e => e.addEventListener('input', majLfo)); majLfo();
   let lfoWas = false;
   let rot = 0, lvlS = 0, tPrev = 0; const deform = L.newDeform();
   function frame() {
@@ -217,8 +220,11 @@
     gl.uniform1f(U('u_t'), t);
     gl.uniform1f(U('u_rot'), rot); gl.uniform1f(U('u_twist'), 1.5 + 5 * lvlS);
     lfo.y.ph += dt * 2 * Math.PI * lfo.y.f; lfo.p.ph += dt * 2 * Math.PI * lfo.p.f;   // la phase avance : changer la vitesse ne fait pas sauter la vue
-    offY = lfo.y.a * Math.sin(lfo.y.ph); offP = lfo.p.a * Math.sin(lfo.p.ph);
-    if (lfo.y.a > 0 || lfo.p.a > 0 || lfoWas) { majCam(); lfoWas = lfo.y.a > 0 || lfo.p.a > 0; }   // les curseurs suivent les LFO
+    // forme : sinus (va-et-vient, amplitude en degrés) ou « tour » (phase modulo 2π : 360° par période, toujours dans le même sens, + ou −)
+    const lfoOff = l => l.m === 'sin' ? l.a * Math.sin(l.ph) : (l.m === 'up' ? 1 : -1) * 360 * ((l.ph / (2 * Math.PI)) % 1);
+    offY = lfoOff(lfo.y); offP = lfoOff(lfo.p);
+    const lfoOn = (lfo.y.f > 0 && (lfo.y.m !== 'sin' || lfo.y.a > 0)) || (lfo.p.f > 0 && (lfo.p.m !== 'sin' || lfo.p.a > 0));
+    if (lfoOn || lfoWas) { majCam(); lfoWas = lfoOn; }   // les curseurs suivent les LFO
     const yaw = (yawDeg + offY) * Math.PI / 180, pit = (pitDeg + offP) * Math.PI / 180;
     const asp = canvas.width / canvas.height, sx = Math.max(1, asp * 0.95);
     const S = L.ident(); S[0] = sx;
