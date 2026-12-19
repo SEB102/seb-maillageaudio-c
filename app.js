@@ -159,16 +159,16 @@
   const yawEl = document.getElementById('yaw'), pitEl = document.getElementById('pit'), yawV = document.getElementById('yawv'), pitV = document.getElementById('pitv');
   // yawDeg / pitDeg = valeur de base (réglée à la main) ; offY / offP = décalage instantané des LFO. Les curseurs affichent la valeur EFFECTIVE (base + LFO) et bougent avec les LFO.
   let yawDeg = +yawEl.value, pitDeg = +pitEl.value, drag = null, offY = 0, offP = 0;
-  const wrap180 = v => ((v + 180) % 360 + 360) % 360 - 180;
+  const wrap360 = v => ((v % 360) + 360) % 360;   // les deux curseurs vont de 0 à 360° (tour complet)
   function majCam() {
-    const ey = wrap180(yawDeg + offY), ep = Math.max(0, Math.min(90, pitDeg + offP));
+    const ey = wrap360(yawDeg + offY), ep = wrap360(pitDeg + offP);
     yawEl.value = ey; pitEl.value = ep; yawV.textContent = Math.round(ey) + '°'; pitV.textContent = Math.round(ep) + '°';
   }
   yawEl.addEventListener('input', () => { yawDeg = +yawEl.value - offY; majCam(); }); pitEl.addEventListener('input', () => { pitDeg = +pitEl.value - offP; majCam(); });
   canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointerup', () => drag = null);
   canvas.addEventListener('pointermove', e => { if (drag) {
-    yawDeg += (e.clientX - drag[0]) * 0.35; yawDeg = ((yawDeg + 180) % 360 + 360) % 360 - 180; pitDeg = Math.max(0, Math.min(90, pitDeg - (e.clientY - drag[1]) * 0.25));
+    yawDeg = wrap360(yawDeg + (e.clientX - drag[0]) * 0.35); pitDeg = wrap360(pitDeg - (e.clientY - drag[1]) * 0.25);
     drag = [e.clientX, e.clientY]; majCam(); } });
 
   function resize() {
@@ -219,7 +219,7 @@
     lfo.y.ph += dt * 2 * Math.PI * lfo.y.f; lfo.p.ph += dt * 2 * Math.PI * lfo.p.f;   // la phase avance : changer la vitesse ne fait pas sauter la vue
     offY = lfo.y.a * Math.sin(lfo.y.ph); offP = lfo.p.a * Math.sin(lfo.p.ph);
     if (lfo.y.a > 0 || lfo.p.a > 0 || lfoWas) { majCam(); lfoWas = lfo.y.a > 0 || lfo.p.a > 0; }   // les curseurs suivent les LFO
-    const yaw = (yawDeg + offY) * Math.PI / 180, pit = Math.max(0, Math.min(90, pitDeg + offP)) * Math.PI / 180;
+    const yaw = (yawDeg + offY) * Math.PI / 180, pit = (pitDeg + offP) * Math.PI / 180;
     const asp = canvas.width / canvas.height, sx = Math.max(1, asp * 0.95);
     const S = L.ident(); S[0] = sx;
     const proj = L.perspective(0.9, canvas.width / canvas.height, 0.1, 20);
