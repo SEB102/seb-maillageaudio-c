@@ -173,6 +173,17 @@
   addEventListener('resize', resize); resize();
 
   const t0 = performance.now();
+  // 2 LFO sinusoïdaux : un sur la rotation, un sur l'inclinaison (vitesse en Hz, amplitude en degrés) ; ils s'ajoutent aux curseurs de rotation / inclinaison
+  // (par défaut : LFO rotation = ancien balancement ±20° à 0,02 Hz, LFO inclinaison éteint)
+  const fmt = (v, d) => (+v).toFixed(d).replace('.', ',');
+  const lfo = { y: { f: 0.02, a: 20, ph: 0 }, p: { f: 0.1, a: 0, ph: 0 } };
+  const lyf = document.getElementById('lyf'), lya = document.getElementById('lya'), lpf = document.getElementById('lpf'), lpa = document.getElementById('lpa');
+  function majLfo() {
+    lfo.y.f = +lyf.value; lfo.y.a = +lya.value; lfo.p.f = +lpf.value; lfo.p.a = +lpa.value;
+    document.getElementById('lyfv').textContent = fmt(lfo.y.f, 2) + ' Hz'; document.getElementById('lyav').textContent = lfo.y.a + '°';
+    document.getElementById('lpfv').textContent = fmt(lfo.p.f, 2) + ' Hz'; document.getElementById('lpav').textContent = lfo.p.a + '°';
+  }
+  [lyf, lya, lpf, lpa].forEach(e => e.addEventListener('input', majLfo)); majLfo();
   let rot = 0, lvlS = 0, tPrev = 0; const deform = L.newDeform();
   function frame() {
     if (canvas.width !== Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2))) resize();
@@ -199,7 +210,8 @@
     gl.uniform3f(U('u_am'), deform.am[0], deform.am[1], deform.am[2]); gl.uniform3f(U('u_tw'), deform.tw[0], deform.tw[1], deform.tw[2]);
     gl.uniform1f(U('u_t'), t);
     gl.uniform1f(U('u_rot'), rot); gl.uniform1f(U('u_twist'), 1.5 + 5 * lvlS);
-    const yaw = yawDeg * Math.PI / 180 + Math.sin(t * 0.12) * 0.35, pit = pitDeg * Math.PI / 180;   // le léger balancement d'origine est conservé
+    lfo.y.ph += dt * 2 * Math.PI * lfo.y.f; lfo.p.ph += dt * 2 * Math.PI * lfo.p.f;   // la phase avance : changer la vitesse ne fait pas sauter la vue
+    const yaw = (yawDeg + lfo.y.a * Math.sin(lfo.y.ph)) * Math.PI / 180, pit = Math.max(0, Math.min(90, pitDeg + lfo.p.a * Math.sin(lfo.p.ph))) * Math.PI / 180;
     const asp = canvas.width / canvas.height, sx = Math.max(1, asp * 0.95);
     const S = L.ident(); S[0] = sx;
     const proj = L.perspective(0.9, canvas.width / canvas.height, 0.1, 20);
@@ -207,7 +219,7 @@
     gl.uniformMatrix4fv(U('u_mvp'), false, L.mul(proj, view));
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawElements(gl.LINES, g.idx.length, gl.UNSIGNED_SHORT, 0);
-    window.__stats = { head, max: Math.max.apply(null, sm), lo: dyn.lo, hi: dyn.hi, mn: dyn.mn, mx: dyn.mx };
+    window.__stats = { yaw: yaw * 180 / Math.PI, pit: pit * 180 / Math.PI, head, max: Math.max.apply(null, sm), lo: dyn.lo, hi: dyn.hi, mn: dyn.mn, mx: dyn.mx };
     requestAnimationFrame(frame);
   }
   frame();

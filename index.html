@@ -9,12 +9,12 @@ canvas:fullscreen{object-fit:fill}
 #bar{position:fixed;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px}
 #bar select,#bar button{background:#0a1a2a;color:#0ee;border:1px solid #0ee;border-radius:6px;padding:6px 10px;font-size:13px;max-width:280px}
 #bar button{cursor:pointer}#dev{display:none}
-#rng,#cam{display:flex;align-items:center;gap:6px;color:#0ee;font-size:13px;background:#0a1a2a;border:1px solid #0ee;border-radius:6px;padding:4px 10px}
-#rng input,#cam input{width:90px;accent-color:#0ee}#rng b,#cam b{min-width:4.6em;text-align:right;font-weight:600}
+#rng,#cam,#lfo,#lfo2{display:flex;align-items:center;gap:6px;color:#0ee;font-size:13px;background:#0a1a2a;border:1px solid #0ee;border-radius:6px;padding:4px 10px}
+#rng input,#cam input,#lfo input,#lfo2 input{width:90px;accent-color:#0ee}#rng b,#cam b,#lfo b,#lfo2 b{min-width:4.6em;text-align:right;font-weight:600}
 #msg{position:fixed;left:0;right:0;bottom:24px;text-align:center;color:#f88;font-size:14px}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="bar"><select id="dev" title="Entrée audio"></select><label id="rng" title="Fréquences analysées (filtre absolu)">Min <input id="fmin" type="range" min="50" max="3950" step="50" value="50"> <b id="fminv">50 Hz</b> Max <input id="fmax" type="range" min="100" max="4000" step="50" value="4000"> <b id="fmaxv">4000 Hz</b></label><label id="cam" title="Orientation de la forme">Rotation <input id="yaw" type="range" min="-180" max="180" step="1" value="0"> <b id="yawv">0°</b> Inclinaison <input id="pit" type="range" min="0" max="90" step="1" value="43"> <b id="pitv">43°</b></label><button id="rec">Enregistrer</button><button id="fs">Plein écran</button></div>
+<div id="bar"><select id="dev" title="Entrée audio"></select><label id="rng" title="Fréquences analysées (filtre absolu)">Min <input id="fmin" type="range" min="50" max="3950" step="50" value="50"> <b id="fminv">50 Hz</b> Max <input id="fmax" type="range" min="100" max="4000" step="50" value="4000"> <b id="fmaxv">4000 Hz</b></label><label id="cam" title="Orientation de la forme">Rotation <input id="yaw" type="range" min="-180" max="180" step="1" value="0"> <b id="yawv">0°</b> Inclinaison <input id="pit" type="range" min="0" max="90" step="1" value="43"> <b id="pitv">43°</b></label><label id="lfo" title="LFO de la rotation">LFO rotation Vitesse <input id="lyf" type="range" min="0" max="2" step="0.01" value="0.02"> <b id="lyfv">0,02 Hz</b> Amplitude <input id="lya" type="range" min="0" max="180" step="1" value="20"> <b id="lyav">20°</b></label><label id="lfo2" title="LFO de l'inclinaison">LFO inclinaison Vitesse <input id="lpf" type="range" min="0" max="2" step="0.01" value="0.1"> <b id="lpfv">0,10 Hz</b> Amplitude <input id="lpa" type="range" min="0" max="90" step="1" value="0"> <b id="lpav">0°</b></label><button id="rec">Enregistrer</button><button id="fs">Plein écran</button></div>
 <button id="start">Activer le microphone</button><div id="msg"></div>
 <script>var v=Date.now();document.write('<script src="logique.js?'+v+'"><\/script><script src="app.js?'+v+'"><\/script>')</script>
 </body></html>
