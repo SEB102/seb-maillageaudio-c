@@ -174,9 +174,9 @@
 
   const t0 = performance.now();
   // 2 LFO sinusoïdaux : un sur la rotation, un sur l'inclinaison (vitesse en Hz, amplitude en degrés) ; ils s'ajoutent aux curseurs de rotation / inclinaison
-  // (par défaut : LFO rotation = ancien balancement ±20° à 0,02 Hz, LFO inclinaison éteint)
+  // (tout est à 0 par défaut : la vue est fixe tant qu'on ne règle pas les LFO)
   const fmt = (v, d) => (+v).toFixed(d).replace('.', ',');
-  const lfo = { y: { f: 0.02, a: 20, ph: 0 }, p: { f: 0.1, a: 0, ph: 0 } };
+  const lfo = { y: { f: 0, a: 0, ph: 0 }, p: { f: 0, a: 0, ph: 0 } };
   const lyf = document.getElementById('lyf'), lya = document.getElementById('lya'), lpf = document.getElementById('lpf'), lpa = document.getElementById('lpa');
   function majLfo() {
     lfo.y.f = +lyf.value; lfo.y.a = +lya.value; lfo.p.f = +lpf.value; lfo.p.a = +lpa.value;
