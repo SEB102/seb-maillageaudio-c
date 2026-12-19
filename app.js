@@ -157,9 +157,14 @@
 
   // Orientation manuelle dans les 2 dimensions : deux curseurs (rotation, inclinaison) ; le glisser sur l'image agit sur les mêmes curseurs
   const yawEl = document.getElementById('yaw'), pitEl = document.getElementById('pit'), yawV = document.getElementById('yawv'), pitV = document.getElementById('pitv');
-  let yawDeg = +yawEl.value, pitDeg = +pitEl.value, drag = null;
-  function majCam() { yawEl.value = yawDeg; pitEl.value = pitDeg; yawV.textContent = Math.round(yawDeg) + '°'; pitV.textContent = Math.round(pitDeg) + '°'; }
-  yawEl.addEventListener('input', () => { yawDeg = +yawEl.value; majCam(); }); pitEl.addEventListener('input', () => { pitDeg = +pitEl.value; majCam(); });
+  // yawDeg / pitDeg = valeur de base (réglée à la main) ; offY / offP = décalage instantané des LFO. Les curseurs affichent la valeur EFFECTIVE (base + LFO) et bougent avec les LFO.
+  let yawDeg = +yawEl.value, pitDeg = +pitEl.value, drag = null, offY = 0, offP = 0;
+  const wrap180 = v => ((v + 180) % 360 + 360) % 360 - 180;
+  function majCam() {
+    const ey = wrap180(yawDeg + offY), ep = Math.max(0, Math.min(90, pitDeg + offP));
+    yawEl.value = ey; pitEl.value = ep; yawV.textContent = Math.round(ey) + '°'; pitV.textContent = Math.round(ep) + '°';
+  }
+  yawEl.addEventListener('input', () => { yawDeg = +yawEl.value - offY; majCam(); }); pitEl.addEventListener('input', () => { pitDeg = +pitEl.value - offP; majCam(); });
   canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointerup', () => drag = null);
   canvas.addEventListener('pointermove', e => { if (drag) {
@@ -184,6 +189,7 @@
     document.getElementById('lpfv').textContent = fmt(lfo.p.f, 2) + ' Hz'; document.getElementById('lpav').textContent = lfo.p.a + '°';
   }
   [lyf, lya, lpf, lpa].forEach(e => e.addEventListener('input', majLfo)); majLfo();
+  let lfoWas = false;
   let rot = 0, lvlS = 0, tPrev = 0; const deform = L.newDeform();
   function frame() {
     if (canvas.width !== Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2))) resize();
@@ -211,7 +217,9 @@
     gl.uniform1f(U('u_t'), t);
     gl.uniform1f(U('u_rot'), rot); gl.uniform1f(U('u_twist'), 1.5 + 5 * lvlS);
     lfo.y.ph += dt * 2 * Math.PI * lfo.y.f; lfo.p.ph += dt * 2 * Math.PI * lfo.p.f;   // la phase avance : changer la vitesse ne fait pas sauter la vue
-    const yaw = (yawDeg + lfo.y.a * Math.sin(lfo.y.ph)) * Math.PI / 180, pit = Math.max(0, Math.min(90, pitDeg + lfo.p.a * Math.sin(lfo.p.ph))) * Math.PI / 180;
+    offY = lfo.y.a * Math.sin(lfo.y.ph); offP = lfo.p.a * Math.sin(lfo.p.ph);
+    if (lfo.y.a > 0 || lfo.p.a > 0 || lfoWas) { majCam(); lfoWas = lfo.y.a > 0 || lfo.p.a > 0; }   // les curseurs suivent les LFO
+    const yaw = (yawDeg + offY) * Math.PI / 180, pit = Math.max(0, Math.min(90, pitDeg + offP)) * Math.PI / 180;
     const asp = canvas.width / canvas.height, sx = Math.max(1, asp * 0.95);
     const S = L.ident(); S[0] = sx;
     const proj = L.perspective(0.9, canvas.width / canvas.height, 0.1, 20);
